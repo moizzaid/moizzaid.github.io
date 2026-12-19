@@ -28,6 +28,8 @@
 
   const RECENT_KEY = "cekkresiku_recent_v1";
   const RESI_PATTERN = /^[A-Za-z0-9-]{6,40}$/;
+  // GitHub Pages is a static preview and has no Node.js backend.
+  const STATIC_PREVIEW = /\.github\.io$/i.test(window.location.hostname) || window.location.protocol === "file:";
 
   let requestSeq = 0;
   let activeContext = null;
@@ -243,7 +245,7 @@
         };
       case "TRACKING_TEST_STAGE":
         return {
-          title: "Pelacakan langsung masih tahap uji",
+          title: "Pelacakan langsung masih dalam tahap pengujian",
           text: "Pelacakan langsung belum diaktifkan untuk publik karena izin penyedia dan uji resi nyata belum selesai. Gunakan tautan resmi kurir di bawah untuk cek status paket Anda.",
         };
       case "NO_PROVIDER_CONFIGURED":
@@ -451,7 +453,10 @@
     const err = (payload && payload.error) || {};
     let code = err.code || "UNKNOWN";
     if (ctx.networkError) code = ctx.networkError.name === "AbortError" ? "TIMEOUT" : "NETWORK";
-    if (!ctx.networkError && ctx.httpStatus === 404 && code === "UNKNOWN") code = "NOT_FOUND";
+    if (!ctx.networkError && ctx.httpStatus === 404 && code === "UNKNOWN") {
+      // A 404 without a JSON API error means the static preview has no backend.
+      code = payload ? "NOT_FOUND" : "TRACKING_TEST_STAGE";
+    }
     const info = statusErrorInfo(code);
 
     const card = el("div", "error-card");
@@ -541,22 +546,24 @@
     let payload = null;
     let httpStatus = 0;
     let networkError = null;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    if (!STATIC_PREVIEW) {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
 
-    try {
-      const query = new URLSearchParams({ resi });
-      if (courier) query.set("courier", courier);
-      const res = await fetch(`/api/track?${query.toString()}`, {
-        headers: { accept: "application/json" },
-        signal: controller.signal,
-      });
-      httpStatus = res.status;
-      payload = await res.json().catch(() => null);
-    } catch (err) {
-      networkError = err;
-    } finally {
-      window.clearTimeout(timeout);
+      try {
+        const query = new URLSearchParams({ resi });
+        if (courier) query.set("courier", courier);
+        const res = await fetch(`/api/track?${query.toString()}`, {
+          headers: { accept: "application/json" },
+          signal: controller.signal,
+        });
+        httpStatus = res.status;
+        payload = await res.json().catch(() => null);
+      } catch (err) {
+        networkError = err;
+      } finally {
+        window.clearTimeout(timeout);
+      }
     }
 
     if (seq !== requestSeq) return;

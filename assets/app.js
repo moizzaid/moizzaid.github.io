@@ -6,7 +6,7 @@
     lion: { name: "Lion Parcel", short: "LP", accent: 1, officialUrl: "https://lionparcel.com/track", officialLabel: "Lacak resmi di Lion Parcel" },
     jnt_cargo: { name: "J&T Cargo", short: "JC", accent: 2, officialUrl: "https://jtcargo.id/networkQuery", officialLabel: "Lacak resmi di J&T Cargo" },
     jne: { name: "JNE", short: "JNE", accent: 3, officialUrl: "https://www.jne.co.id/tracking-package", officialLabel: "Lacak resmi di JNE" },
-    jnt: { name: "J&T Express", short: "JT", accent: 4, officialUrl: "https://www.jet.co.id/tracking", officialLabel: "Lacak resmi di J&T Express" },
+    jnt: { name: "J&T Express", short: "JT", accent: 4, officialUrl: "https://jet.co.id/track", officialLabel: "Lacak resmi di J&T Express" },
     sicepat: { name: "SiCepat Express", short: "SC", accent: 5, officialUrl: "https://www.sicepat.com/checkAwb", officialLabel: "Lacak resmi di SiCepat" },
     anteraja: { name: "AnterAja", short: "AA", accent: 6, officialUrl: "https://anteraja.id/tracking", officialLabel: "Lacak resmi di AnterAja" },
     ninja: { name: "Ninja Xpress", short: "NX", accent: 7, officialUrl: "https://www.ninjaxpress.co/id-id/tracking", officialLabel: "Lacak resmi di Ninja Xpress" },
@@ -546,7 +546,11 @@
     let payload = null;
     let httpStatus = 0;
     let networkError = null;
-    if (!STATIC_PREVIEW) {
+    if (STATIC_PREVIEW) {
+      // Static preview: show the test-stage notice without calling a backend.
+      payload = { ok: false, error: { code: "TRACKING_TEST_STAGE" } };
+      httpStatus = 200;
+    } else {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 20000);
 
